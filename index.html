@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>물병 색 맞추기</title>
+<meta name="theme-color" content="#2a1478">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<style>
+@font-face{font-family:Jua;src:url(jua.ttf) format("truetype");font-display:swap}
+/* VOICE occasion: a mobile puzzle game
+   IDEA water sort tubes on a deep purple game screen, like the reference shot
+   PICTURE the board of glass tubes itself, filling the screen
+   COLOUR deep violet ground, glossy liquid colours, blue round buttons
+   TYPE Jua for everything
+   LAYOUT top bar (back, restart, level, moves), board centre, item buttons bottom; level list as a grid */
+:root{color-scheme:dark;--bg1:#3a1f9a;--bg2:#1c0c55;--btn:#4f7bff;--btn2:#2f55d9;--ink:#fff}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(120% 80% at 50% 10%,var(--bg1),var(--bg2));color:var(--ink);font:16px/1.4 Jua,system-ui,sans-serif;overflow:hidden;user-select:none}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 14px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 18px) max(16px,env(safe-area-inset-left,0px))}
+.top{display:flex;align-items:center;gap:10px}
+.rb{width:48px;height:48px;border-radius:50%;border:0;background:linear-gradient(var(--btn),var(--btn2));box-shadow:0 4px 0 #1b2f8a,inset 0 2px 0 rgba(255,255,255,.35);color:#fff;display:grid;place-items:center;cursor:pointer;position:relative;flex:none}
+.rb:active{transform:translateY(3px);box-shadow:0 1px 0 #1b2f8a}
+.rb:disabled{filter:grayscale(.8) brightness(.7)}
+.rb svg{width:24px;height:24px}
+.badge{position:absolute;right:-4px;top:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#ff3d6e;font-size:13px;line-height:20px;text-align:center}
+.title{flex:1;text-align:center}
+.title b{display:block;font-size:24px;font-weight:400}
+.stars{color:#ffd23f;font-size:14px;letter-spacing:1px}
+.stars i{font-style:normal;color:rgba(255,255,255,.22)}
+.mv{min-width:48px;text-align:right;font-size:15px;opacity:.85}
+.board{flex:1;display:flex;flex-direction:column;justify-content:center;gap:34px;padding-block:20px}
+.row{display:flex;justify-content:center;gap:var(--gap)}
+.tube{width:var(--tw);height:var(--th);position:relative;cursor:pointer;transition:transform .28s cubic-bezier(.3,.7,.3,1);transform-origin:50% 15%}
+.tube.sel{transform:translateY(-22px)}
+.tube.fly{z-index:5}
+.glass{position:absolute;inset:0;border:2.5px solid rgba(225,235,255,.75);border-top:0;border-radius:3px 3px calc(var(--tw)/2) calc(var(--tw)/2);background:linear-gradient(90deg,rgba(255,255,255,.14),rgba(255,255,255,.04) 40%,rgba(255,255,255,.1));overflow:hidden;display:flex;flex-direction:column-reverse;padding:0 0 2px}
+.tube::before{content:"";position:absolute;left:-4px;right:-4px;top:-3px;height:6px;border-radius:4px;background:rgba(225,235,255,.85);z-index:2}
+.seg{height:var(--sh);flex:none;transition:background .2s;position:relative}
+.seg::after{content:"";position:absolute;inset:0 55% 0 12%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.28),transparent)}
+.seg.hid{background:#30245e!important;display:grid;place-items:center;color:rgba(255,255,255,.55);font-size:15px}
+.tube.done .glass{border-color:#ffe066;box-shadow:0 0 14px rgba(255,224,102,.55)}
+.bottom{display:flex;justify-content:center;gap:26px}
+.bottom .rb{width:58px;height:58px}
+.toast{position:absolute;left:50%;bottom:110px;transform:translateX(-50%);background:rgba(0,0,0,.55);padding:8px 16px;border-radius:20px;font-size:15px;white-space:nowrap;opacity:0;transition:opacity .25s;pointer-events:none}
+.toast.on{opacity:1}
+.hintA{animation:pulse .7s 3}
+.hintB{animation:pulse .7s 3 .15s}
+@keyframes pulse{50%{transform:translateY(-14px)}}
+.cover{position:absolute;inset:0;background:rgba(14,5,45,.72);display:grid;place-items:center;z-index:9}
+.card{background:linear-gradient(#5a35d6,#3a1f9a);border-radius:26px;padding:28px 26px;text-align:center;width:min(320px,90vw);box-shadow:0 10px 0 #1b0d55}
+.card h2{margin:0 0 6px;font-size:34px;font-weight:400}
+.card p{margin:0 0 20px;opacity:.85}
+.pill{border:0;border-radius:24px;padding:12px 26px;font:20px Jua,sans-serif;color:#fff;background:linear-gradient(#5be37a,#22a84a);box-shadow:0 4px 0 #13702f;cursor:pointer;margin:4px}
+.pill.alt{background:linear-gradient(var(--btn),var(--btn2));box-shadow:0 4px 0 #1b2f8a}
+h1{margin:6px 0 4px;font-size:clamp(32px,8vw,46px);font-weight:400;text-align:center}
+.sub{text-align:center;opacity:.75;margin-bottom:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:14px;max-width:560px;width:100%;margin:0 auto;overflow-y:auto;padding:6px 4px 20px}
+.lv{aspect-ratio:1;border:0;border-radius:20px;background:linear-gradient(var(--btn),var(--btn2));box-shadow:0 5px 0 #1b2f8a;color:#fff;font:28px Jua,sans-serif;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.lv .stars{font-size:11px}
+.lv.clear{background:linear-gradient(#5be37a,#22a84a);box-shadow:0 5px 0 #13702f}
+.lv:disabled{background:#2c1d6a;box-shadow:0 5px 0 #170c42;color:rgba(255,255,255,.35);cursor:default}
+.load{position:absolute;inset:0;display:grid;place-items:center;font-size:20px;opacity:.8}
+</style>
+
+<div id="home" class="screen">
+  <h1>물병 색 맞추기</h1>
+  <div class="sub">같은 색끼리 한 병에 모으세요 · 난이도 어려움</div>
+  <div class="grid" id="grid"></div>
+</div>
+
+<div id="game" class="screen" hidden>
+  <div class="top">
+    <button class="rb" id="bBack" aria-label="레벨 목록"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button class="rb" id="bRestart" aria-label="다시 시작"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg></button>
+    <div class="title"><b id="lvName">레벨 1</b><div class="stars" id="lvStars"></div></div>
+    <div class="mv" id="moves">0수</div>
+  </div>
+  <div class="board" id="board"></div>
+  <div class="bottom">
+    <button class="rb" id="bTube" aria-label="빈 병 추가"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M8 3v14a4 4 0 0 0 8 0V3"/><path d="M12 8v6M9 11h6"/></svg><span class="badge" id="nTube"></span></button>
+    <button class="rb" id="bHint" aria-label="힌트"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg><span class="badge" id="nHint"></span></button>
+    <button class="rb" id="bUndo" aria-label="되돌리기"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span class="badge" id="nUndo"></span></button>
+  </div>
+  <div class="toast" id="toast"></div>
+  <div class="load" id="load" hidden>퍼즐 만드는 중…</div>
+</div>
+
+<div class="cover" id="win" hidden>
+  <div class="card">
+    <h2>클리어!</h2>
+    <p id="winTxt"></p>
+    <button class="pill" id="bNext">다음 레벨</button><br>
+    <button class="pill alt" id="bHome">레벨 목록</button>
+  </div>
+</div>
+
+<script>
+{
+/* ===== 레벨 목록 =====
+   새 레벨은 아래 배열 끝에 한 줄 추가하면 됩니다.
+   c: 색 개수, cap: 병 칸 수, empty: 빈 병 수, star: 난이도(1~5), hide: 아래 칸 색 가리기 */
+const LEVELS=[
+ {c:4, cap:4,empty:2,star:1},
+ {c:5, cap:4,empty:2,star:1},
+ {c:6, cap:4,empty:2,star:2},
+ {c:7, cap:4,empty:2,star:2},
+ {c:8, cap:4,empty:2,star:2},
+ {c:9, cap:4,empty:2,star:3},
+ {c:6, cap:5,empty:2,star:3},
+ {c:10,cap:4,empty:2,star:3},
+ {c:8, cap:5,empty:2,star:4},
+ {c:11,cap:4,empty:2,star:4},
+ {c:7, cap:4,empty:2,star:4,hide:true},
+ {c:12,cap:4,empty:2,star:4},
+ {c:9, cap:4,empty:2,star:5,hide:true},
+ {c:10,cap:5,empty:2,star:5},
+ {c:12,cap:4,empty:2,star:5,hide:true},
+];
+const COLORS=['#2f7bff','#ff3b3b','#ffd23f','#33d17a','#a347ff','#ff8a1f','#ff5fb4','#2fe0e0','#9be22f','#8b5a2b','#e8e8f0','#1d3a8a','#c2185b','#6d6d7a'];
+const ITEMS={undo:5,hint:3,tube:1};
+const $=id=>document.getElementById(id);
+
+let P={unlocked:1,best:{}};
+try{const s=JSON.parse(localStorage.getItem('wsort'));if(s)P=s}catch(e){}
+const saveP=()=>{try{localStorage.setItem('wsort',JSON.stringify(P))}catch(e){}};
+
+let S=null,sel=-1,busy=false,els=[];
+
+const rng=seed=>{let s=seed%2147483647||1;return()=>(s=s*16807%2147483647)/2147483647};
+const colorsOf=t=>t.map(x=>x.c);
+const full=(t,cap)=>t.length===0||(t.length===cap&&t.every(x=>x===t[0]));
+
+/* DFS 풀이기: 레벨 생성(풀 수 있는지 확인)과 힌트에 사용 */
+function solve(tubes,cap,limit){
+  const seen=new Set(),path=[];let nodes=0;
+  const key=t=>t.map(x=>x.join(',')).sort().join('|');
+  function dfs(t){
+    if(t.every(x=>full(x,cap)))return true;
+    if(++nodes>limit)return false;
+    const k=key(t);if(seen.has(k))return false;seen.add(k);
+    const mv=[];
+    for(let i=0;i<t.length;i++){
+      const a=t[i];if(!a.length||full(a,cap))continue;
+      const top=a[a.length-1];let run=1;while(run<a.length&&a[a.length-1-run]===top)run++;
+      const uni=run===a.length;let emptyDone=false;
+      for(let j=0;j<t.length;j++){
+        if(i===j)continue;const b=t[j];
+        if(b.length>=cap)continue;
+        if(!b.length){if(uni||emptyDone)continue;emptyDone=true;mv.push([i,j,1,run]);continue}
+        if(b[b.length-1]!==top)continue;
+        mv.push([i,j,0,run]);
+      }
+    }
+    mv.sort((x,y)=>x[2]-y[2]);
+    for(const[i,j]of mv){
+      const n=t.map(x=>x.slice()),a=n[i],b=n[j],top=a[a.length-1];
+      while(a.length&&a[a.length-1]===top&&b.length<cap)b.push(a.pop());
+      path.push([i,j]);if(dfs(n))return true;path.pop();
+    }
+    return false;
+  }
+  const ok=dfs(tubes.map(x=>x.slice()));path.nodes=nodes;return ok?path:null;
+}
+
+const cache={};
+function genLevel(i){
+  if(cache[i])return cache[i];
+  const L=LEVELS[i];
+  let best=null,bestN=-1,found=0;
+  for(let k=0;k<400&&found<20;k++){
+    const r=rng((i+1)*7919+k*104729);
+    const pool=[];for(let c=0;c<L.c;c++)for(let q=0;q<L.cap;q++)pool.push(c);
+    for(let q=pool.length-1;q>0;q--){const j=Math.floor(r()*(q+1));[pool[q],pool[j]]=[pool[j],pool[q]]}
+    const tubes=[];for(let c=0;c<L.c;c++)tubes.push(pool.slice(c*L.cap,(c+1)*L.cap));
+    // 어렵게: 이미 3칸 이상 같은 색으로 쌓인 병이 있으면 버림
+    if(tubes.some(t=>{let m=1,run=1;for(let q=1;q<t.length;q++){run=t[q]===t[q-1]?run+1:1;m=Math.max(m,run)}return m>=3}))continue;
+    for(let e=0;e<L.empty;e++)tubes.push([]);
+    const p=solve(tubes,L.cap,40000);
+    if(p){found++;const d=p.nodes+p.length*3;if(d>bestN){bestN=d;best=tubes}}
+  }
+  if(best)return cache[i]=best;
+  const t=[];for(let c=0;c<L.c;c++)t.push(Array(L.cap).fill(c));for(let e=0;e<L.empty;e++)t.push([]);return t;
+}
+
+function starHTML(n){return '★'.repeat(n)+'<i>'+'★'.repeat(5-n)+'</i>'}
+
+function renderHome(){
+  $('grid').innerHTML=LEVELS.map((L,i)=>{
+    const lock=i+1>P.unlocked,clr=P.best[i];
+    return `<button class="lv${clr?' clear':''}" data-i="${i}" ${lock?'disabled':''}>${lock?'🔒':i+1}<span class="stars">${starHTML(L.star)}</span></button>`;
+  }).join('');
+}
+$('grid').onclick=e=>{const b=e.target.closest('.lv');if(b&&!b.disabled)startLevel(+b.dataset.i)};
+
+function startLevel(i,keep){
+  $('home').hidden=true;$('game').hidden=false;$('win').hidden=true;
+  const L=LEVELS[i];
+  if(!keep){
+    $('load').hidden=false;$('board').innerHTML='';
+    setTimeout(()=>{
+      const base=genLevel(i);
+      S={lvl:i,cap:L.cap,tubes:base.map(t=>t.map((c,q)=>({c,h:!!L.hide&&q<t.length-1}))),hist:[],moves:0,items:{...ITEMS}};
+      $('load').hidden=true;build();
+    },30);
+  }else build();
+  $('lvName').textContent='레벨 '+(i+1);$('lvStars').innerHTML=starHTML(L.star);
+}
+
+function build(){
+  const n=S.tubes.length,W=$('board').clientWidth||window.innerWidth-32;
+  const rows=n<=6?1:n<=14?2:3,per=Math.ceil(n/rows);
+  const gap=Math.max(8,Math.min(22,W/per*0.3));
+  const tw=Math.min(54,(W-gap*(per-1))/per);
+  const H=$('board').clientHeight||window.innerHeight-200;
+  const sh=Math.min(tw*0.85,(H-34*(rows-1)-40)/rows/S.cap-2,44);
+  const b=$('board');b.style.setProperty('--tw',tw+'px');b.style.setProperty('--gap',gap+'px');
+  b.style.setProperty('--sh',sh+'px');b.style.setProperty('--th',(sh*S.cap+8)+'px');
+  let html='';for(let r=0;r<rows;r++){html+='<div class="row">';for(let k=r*per;k<Math.min(n,(r+1)*per);k++)html+=`<div class="tube" data-i="${k}"><div class="glass"></div></div>`;html+='</div>'}
+  b.innerHTML=html;els=[...b.querySelectorAll('.tube')];sel=-1;draw();
+}
+
+function draw(){
+  S.tubes.forEach((t,i)=>{
+    els[i].querySelector('.glass').innerHTML=t.map(x=>x.h?'<div class="seg hid">?</div>':`<div class="seg" style="background:${COLORS[x.c]}"></div>`).join('');
+    els[i].classList.toggle('done',t.length===S.cap&&full(colorsOf(t),S.cap));
+    els[i].classList.toggle('sel',i===sel);
+  });
+  $('moves').textContent=S.moves+'수';
+  for(const k of['undo','hint','tube']){$('n'+k[0].toUpperCase()+k.slice(1)).textContent=S.items[k];$('b'+k[0].toUpperCase()+k.slice(1)).disabled=!S.items[k]}
+  if(!S.hist.length)$('bUndo').disabled=true;
+}
+
+function canPour(i,j){
+  const a=S.tubes[i],b=S.tubes[j];
+  if(i===j||!a.length||b.length>=S.cap)return false;
+  return !b.length||b[b.length-1].c===a[a.length-1].c;
+}
+
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),1600)}
+
+function pour(i,j){
+  busy=true;
+  const src=els[i],ra=src.getBoundingClientRect(),rb=els[j].getBoundingClientRect();
+  const right=rb.left>=ra.left,dx=rb.left-ra.left+(right?-ra.width*0.55:ra.width*0.55),dy=rb.top-ra.top-ra.height*0.45;
+  src.classList.add('fly');src.style.transform=`translate(${dx}px,${dy}px) rotate(${right?62:-62}deg)`;
+  setTimeout(()=>{
+    S.hist.push(JSON.stringify(S.tubes));
+    const a=S.tubes[i],b=S.tubes[j],c=a[a.length-1].c;
+    while(a.length&&a[a.length-1].c===c&&b.length<S.cap)b.push(a.pop());
+    S.tubes.forEach(t=>{if(t.length)t[t.length-1].h=false});
+    S.moves++;sel=-1;draw();
+    src.style.transform='';
+    setTimeout(()=>{src.classList.remove('fly');busy=false;checkWin()},300);
+  },320);
+}
+
+function checkWin(){
+  if(!S.tubes.every(t=>full(colorsOf(t),S.cap)))return;
+  const i=S.lvl;P.best[i]=Math.min(P.best[i]||1e9,S.moves);P.unlocked=Math.max(P.unlocked,Math.min(LEVELS.length,i+2));saveP();
+  $('winTxt').textContent=`${S.moves}수 만에 완성 · 최고 기록 ${P.best[i]}수`;
+  $('bNext').hidden=i+1>=LEVELS.length;
+  if(i+1>=LEVELS.length)$('winTxt').textContent+=' · 모든 레벨 완료!';
+  $('win').hidden=false;
+}
+
+$('board').onclick=e=>{
+  const t=e.target.closest('.tube');if(!t||busy||!S)return;const i=+t.dataset.i;
+  if(sel<0){if(S.tubes[i].length&&!(S.tubes[i].length===S.cap&&full(colorsOf(S.tubes[i]),S.cap))){sel=i;draw()}return}
+  if(sel===i){sel=-1;draw();return}
+  if(canPour(sel,i)){const s=sel;pour(s,i)}
+  else if(S.tubes[i].length){sel=i;draw()}else{sel=-1;draw()}
+};
+
+$('bUndo').onclick=()=>{if(busy||!S.hist.length||!S.items.undo)return;S.tubes=JSON.parse(S.hist.pop());S.items.undo--;S.moves++;sel=-1;draw()};
+$('bTube').onclick=()=>{if(busy||!S.items.tube)return;S.items.tube--;S.tubes.push([]);build();toast('빈 병을 추가했어요')};
+$('bHint').onclick=()=>{
+  if(busy||!S.items.hint)return;
+  const p=solve(S.tubes.map(colorsOf),S.cap,150000);
+  if(!p){toast('이대로는 못 풀어요. 되돌리기를 써 보세요');return}
+  if(!p.length)return;
+  S.items.hint--;draw();
+  const[a,b]=p[0];els[a].classList.add('hintA');els[b].classList.add('hintB');
+  setTimeout(()=>{els[a]?.classList.remove('hintA');els[b]?.classList.remove('hintB')},2400);
+};
+$('bRestart').onclick=()=>{if(!busy)startLevel(S.lvl)};
+$('bBack').onclick=()=>{S=null;$('game').hidden=true;$('home').hidden=false;renderHome()};
+$('bHome').onclick=$('bBack').onclick;
+$('bNext').onclick=()=>startLevel(S.lvl+1);
+let rt;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(S&&!busy)build()},150)});
+
+window.claude?.hot?.snapshot?.(()=>({S,P}));
+const boot=d=>{if(d&&d.P)P=d.P;renderHome();if(d&&d.S){S=d.S;startLevel(S.lvl,true)}};
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+}
+</script>
+
+<script>
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
