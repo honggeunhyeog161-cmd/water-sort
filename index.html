@@ -66,12 +66,18 @@ h1{margin:6px 0 4px;font-size:clamp(32px,8vw,46px);font-weight:400;text-align:ce
 .lv .stars{font-size:11px}
 .lv.clear{background:linear-gradient(#5be37a,#22a84a);box-shadow:0 5px 0 #13702f}
 .lv:disabled{background:#2c1d6a;box-shadow:0 5px 0 #170c42;color:rgba(255,255,255,.35);cursor:default}
+.install{text-align:center;margin:-6px 0 14px}
+.install p{margin:6px 0 0;font-size:14px;opacity:.8}
 .load{position:absolute;inset:0;display:grid;place-items:center;font-size:20px;opacity:.8}
 </style>
 
 <div id="home" class="screen">
   <h1>물병 색 맞추기</h1>
   <div class="sub">같은 색끼리 한 병에 모으세요 · 난이도 어려움</div>
+  <div class="install" id="install" hidden>
+    <button class="pill" id="bInstall">앱 설치</button>
+    <p id="installTip"></p>
+  </div>
   <div class="grid" id="grid"></div>
 </div>
 
@@ -303,6 +309,23 @@ window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?
 
 <script>
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+{
+  const box=document.getElementById('install'),btn=document.getElementById('bInstall'),tip=document.getElementById('installTip');
+  const standalone=matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches;
+  const ua=navigator.userAgent;
+  let ev=null;
+  addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;box.hidden=false;btn.hidden=false;tip.textContent=''});
+  addEventListener('appinstalled',()=>{box.hidden=true});
+  btn.onclick=async()=>{if(!ev)return;ev.prompt();await ev.userChoice;ev=null;box.hidden=true};
+  if(!standalone)setTimeout(()=>{
+    if(ev)return;
+    let m='';
+    if(/KAKAOTALK|NAVER|Instagram|FBAN|FBAV|GitHub|; wv\)/i.test(ua))m='지금 앱 안의 브라우저예요. 오른쪽 위 메뉴에서 "다른 브라우저로 열기"로 크롬에서 열어 주세요.';
+    else if(/SamsungBrowser/i.test(ua))m='삼성 인터넷: 아래 메뉴(≡) → "현재 페이지 추가" → "홈 화면"을 눌러 주세요.';
+    else m='크롬: 오른쪽 위 ⋮ 메뉴 → "홈 화면에 추가" → "설치"를 눌러 주세요.';
+    box.hidden=false;btn.hidden=true;tip.textContent=m;
+  },2500);
+}
 </script>
 </body>
 </html>

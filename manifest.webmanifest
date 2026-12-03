@@ -1,4 +1,6 @@
 {
+  "id": "./",
+  "description": "같은 색 물을 한 병에 모으는 퍼즐",
   "name": "물병 색 맞추기",
   "short_name": "물병 퍼즐",
   "start_url": "./",
